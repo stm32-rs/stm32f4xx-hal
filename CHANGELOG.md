@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
  - Add `rcc::Instance` trait
  - Use `cfg_select` macro
+ - Use never(`!`) type, bump rust to `1.100`
 
 ### Fixed
 

@@ -150,7 +150,7 @@ impl<TIM: Instance, const FREQ: u32> Delay<TIM, FREQ> {
 }
 
 impl<TIM: Instance, const FREQ: u32> fugit_timer::Delay<FREQ> for Delay<TIM, FREQ> {
-    type Error = core::convert::Infallible;
+    type Error = !;
 
     fn delay(&mut self, duration: TimerDurationU32<FREQ>) -> Result<(), Self::Error> {
         self.delay(duration);
@@ -159,7 +159,7 @@ impl<TIM: Instance, const FREQ: u32> fugit_timer::Delay<FREQ> for Delay<TIM, FRE
 }
 
 impl fugit_timer::Delay<1_000_000> for SysDelay {
-    type Error = core::convert::Infallible;
+    type Error = !;
 
     fn delay(&mut self, duration: MicrosDurationU32) -> Result<(), Self::Error> {
         self.delay(duration);

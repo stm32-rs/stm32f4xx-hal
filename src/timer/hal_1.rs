@@ -3,7 +3,6 @@
 //! TIM2 and TIM5 are a general purpose 32-bit auto-reload up/downcounter with
 //! a 16-bit prescaler.
 
-use core::convert::Infallible;
 use embedded_hal::delay::DelayNs;
 
 use super::{CPin, Delay, ErasedChannel, Instance, PwmChannel, SysDelay, WithPwm};
@@ -36,7 +35,7 @@ impl<TIM: Instance, const FREQ: u32> DelayNs for Delay<TIM, FREQ> {
 impl<TIM: Instance + WithPwm + CPin<C>, const C: u8, const COMP: bool, Otype>
     embedded_hal::pwm::ErrorType for PwmChannel<TIM, C, COMP, Otype>
 {
-    type Error = Infallible;
+    type Error = !;
 }
 
 impl<TIM: Instance + WithPwm + CPin<C>, const C: u8, const COMP: bool, Otype>
@@ -52,7 +51,7 @@ impl<TIM: Instance + WithPwm + CPin<C>, const C: u8, const COMP: bool, Otype>
 }
 
 impl<TIM: Instance + WithPwm> embedded_hal::pwm::ErrorType for ErasedChannel<TIM> {
-    type Error = Infallible;
+    type Error = !;
 }
 
 impl<TIM: Instance + WithPwm> embedded_hal::pwm::SetDutyCycle for ErasedChannel<TIM> {

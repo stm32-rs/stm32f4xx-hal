@@ -23,7 +23,6 @@ use core::fmt::Write;
 use core::ops::DerefMut;
 use core::{
     cell::{Cell, RefCell},
-    convert::Infallible,
 };
 use cortex_m::interrupt::{free, CriticalSection, Mutex};
 use heapless::String;
@@ -67,7 +66,7 @@ enum StopwatchState {
 
 struct DummyPin;
 impl embedded_hal::digital::ErrorType for DummyPin {
-    type Error = Infallible;
+    type Error = !;
 }
 impl embedded_hal::digital::OutputPin for DummyPin {
     fn set_high(&mut self) -> Result<(), Self::Error> {

@@ -1,12 +1,10 @@
-use core::convert::Infallible;
-
 use super::{dynamic::PinModeError, marker, AnyPin, DynamicPin, Output, PartiallyErasedPin, Pin};
 
 use embedded_hal::digital::{ErrorType, InputPin, OutputPin, StatefulOutputPin};
 
 // Implementations for `Pin`
 impl<const P: char, const N: u8, MODE> ErrorType for Pin<P, N, MODE> {
-    type Error = Infallible;
+    type Error = !;
 }
 
 impl<const P: char, const N: u8, MODE> OutputPin for Pin<P, N, Output<MODE>> {
@@ -52,7 +50,7 @@ where
 
 // Implementations for `ErasedPin`
 impl<MODE> ErrorType for AnyPin<MODE> {
-    type Error = core::convert::Infallible;
+    type Error = !;
 }
 
 impl<MODE> OutputPin for AnyPin<Output<MODE>> {
@@ -98,7 +96,7 @@ where
 
 // Implementations for `PartiallyErasedPin`
 impl<const P: char, MODE> ErrorType for PartiallyErasedPin<P, MODE> {
-    type Error = Infallible;
+    type Error = !;
 }
 
 impl<const P: char, MODE> OutputPin for PartiallyErasedPin<P, Output<MODE>> {

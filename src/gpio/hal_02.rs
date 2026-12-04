@@ -1,5 +1,3 @@
-use core::convert::Infallible;
-
 use super::{
     dynamic::PinModeError, marker, AnyPin, DynamicPin, Input, OpenDrain, Output,
     PartiallyErasedPin, Pin, PinMode, PinState,
@@ -12,7 +10,7 @@ use embedded_hal_02::digital::v2::{
 // Implementations for `Pin`
 
 impl<const P: char, const N: u8, MODE> OutputPin for Pin<P, N, Output<MODE>> {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn set_high(&mut self) -> Result<(), Self::Error> {
@@ -40,7 +38,7 @@ impl<const P: char, const N: u8, MODE> StatefulOutputPin for Pin<P, N, Output<MO
 }
 
 impl<const P: char, const N: u8, MODE> ToggleableOutputPin for Pin<P, N, Output<MODE>> {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn toggle(&mut self) -> Result<(), Self::Error> {
@@ -53,7 +51,7 @@ impl<const P: char, const N: u8, MODE> InputPin for Pin<P, N, MODE>
 where
     MODE: marker::Readable,
 {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn is_high(&self) -> Result<bool, Self::Error> {
@@ -67,7 +65,7 @@ where
 }
 
 impl<const P: char, const N: u8> IoPin<Self, Self> for Pin<P, N, Output<OpenDrain>> {
-    type Error = Infallible;
+    type Error = !;
     fn into_input_pin(self) -> Result<Self, Self::Error> {
         Ok(self)
     }
@@ -81,7 +79,7 @@ impl<const P: char, const N: u8, Otype> IoPin<Pin<P, N, Input>, Self> for Pin<P,
 where
     Output<Otype>: PinMode,
 {
-    type Error = Infallible;
+    type Error = !;
     fn into_input_pin(self) -> Result<Pin<P, N, Input>, Self::Error> {
         Ok(self.into_input())
     }
@@ -95,7 +93,7 @@ impl<const P: char, const N: u8, Otype> IoPin<Self, Pin<P, N, Output<Otype>>> fo
 where
     Output<Otype>: PinMode,
 {
-    type Error = Infallible;
+    type Error = !;
     fn into_input_pin(self) -> Result<Self, Self::Error> {
         Ok(self)
     }
@@ -108,7 +106,7 @@ where
 // Implementations for `ErasedPin`
 
 impl<MODE> OutputPin for AnyPin<Output<MODE>> {
-    type Error = core::convert::Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn set_high(&mut self) -> Result<(), Self::Error> {
@@ -136,7 +134,7 @@ impl<MODE> StatefulOutputPin for AnyPin<Output<MODE>> {
 }
 
 impl<MODE> ToggleableOutputPin for AnyPin<Output<MODE>> {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn toggle(&mut self) -> Result<(), Self::Error> {
@@ -149,7 +147,7 @@ impl<MODE> InputPin for AnyPin<MODE>
 where
     MODE: marker::Readable,
 {
-    type Error = core::convert::Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn is_high(&self) -> Result<bool, Self::Error> {
@@ -165,7 +163,7 @@ where
 // Implementations for `PartiallyErasedPin`
 
 impl<const P: char, MODE> OutputPin for PartiallyErasedPin<P, Output<MODE>> {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn set_high(&mut self) -> Result<(), Self::Error> {
@@ -193,7 +191,7 @@ impl<const P: char, MODE> StatefulOutputPin for PartiallyErasedPin<P, Output<MOD
 }
 
 impl<const P: char, MODE> ToggleableOutputPin for PartiallyErasedPin<P, Output<MODE>> {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn toggle(&mut self) -> Result<(), Self::Error> {
@@ -206,7 +204,7 @@ impl<const P: char, MODE> InputPin for PartiallyErasedPin<P, MODE>
 where
     MODE: marker::Readable,
 {
-    type Error = Infallible;
+    type Error = !;
 
     #[inline(always)]
     fn is_high(&self) -> Result<bool, Self::Error> {

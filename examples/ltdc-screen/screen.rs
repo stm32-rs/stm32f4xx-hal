@@ -47,7 +47,7 @@ impl<T: 'static + SupportedWord> Stm32F7DiscoDisplay<T> {
 
 impl DrawTarget for Stm32F7DiscoDisplay<u16> {
     type Color = Rgb565;
-    type Error = core::convert::Infallible;
+    type Error = !;
 
     fn draw_iter<I>(&mut self, pixels: I) -> Result<(), Self::Error>
     where
