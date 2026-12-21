@@ -873,6 +873,67 @@ impl<T: 'static + SupportedWord> OriginDimensions for LtdcFramebuffer<T> {
     }
 }
 
+/// The framebuffer is plain memory and plain arithmetic, so it is tested on
+/// the host: `cargo test --lib --target <host> --features stm32f469,framebuffer`.
+#[cfg(all(test, feature = "framebuffer"))]
+mod framebuffer_tests {
+    use super::*;
+    use embedded_graphics_core::{geometry::Size, pixelcolor::Rgb565, prelude::*, Pixel};
+
+    const RED: Rgb565 = Rgb565::new(0x1f, 0x00, 0x00);
+    const BLUE: Rgb565 = Rgb565::new(0x00, 0x00, 0x1f);
+
+    /// A buffer the framebuffer accepts, `&'static mut [T]`: one per call, so
+    /// that tests running in parallel never share one.
+    macro_rules! buffer {
+        ($n:expr) => {{
+            static mut SCRATCH: [u16; $n] = [0; $n];
+            unsafe { &mut *core::ptr::addr_of_mut!(SCRATCH) }
+        }};
+    }
+
+    #[test]
+    fn a_pixel_lands_in_its_own_slot() {
+        let mut fb = LtdcFramebuffer::new(buffer!(6), 3, 2);
+        fb.draw_iter([Pixel(Point::new(1, 1), RED)]).unwrap();
+        assert_eq!(*fb.into_inner(), [0, 0, 0, 0, RED.into_storage(), 0]);
+    }
+
+    #[test]
+    fn a_pixel_outside_the_framebuffer_is_dropped_not_written() {
+        let mut fb = LtdcFramebuffer::new(buffer!(4), 2, 2);
+        let pixels = [
+            Pixel(Point::new(-1, 0), RED),
+            Pixel(Point::new(2, 0), RED),
+            Pixel(Point::new(0, 2), RED),
+            Pixel(Point::new(0, -1), RED),
+            Pixel(Point::new(1, 1), BLUE),
+        ];
+        fb.draw_iter(pixels).unwrap();
+        assert_eq!(*fb.into_inner(), [0, 0, 0, BLUE.into_storage()]);
+    }
+
+    #[test]
+    fn a_pixel_drawn_later_wins() {
+        let mut fb = LtdcFramebuffer::new(buffer!(1), 1, 1);
+        let pixels = [Pixel(Point::new(0, 0), RED), Pixel(Point::new(0, 0), BLUE)];
+        fb.draw_iter(pixels).unwrap();
+        assert_eq!(*fb.into_inner(), [BLUE.into_storage()]);
+    }
+
+    #[test]
+    fn it_says_how_big_it_is() {
+        let fb = LtdcFramebuffer::new(buffer!(6), 3, 2);
+        assert_eq!(fb.size(), Size::new(3, 2));
+    }
+
+    #[test]
+    #[should_panic]
+    fn a_buffer_that_is_not_width_times_height_is_refused() {
+        let _ = LtdcFramebuffer::new(buffer!(5), 3, 2);
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 pub enum SwapError {
