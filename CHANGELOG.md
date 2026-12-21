@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+ - `Ltdc::new_dsi`, a constructor for a panel driven through a DSI host
+ - `Ltdc::layer_buffer_mut`, `set_layer_transparency`, `set_layer_buffer_address` and `set_color_keying`
+ - `Ltdc::reload_on_vblank`, `swap_buffers`, `swap_buffers_immediate`, `is_reload_pending` and `wait_for_reload`, with `SwapError`
  - `DsiHost::start_host` and `DsiHost::start_wrapper`, to start the host and the wrapper separately; `start` calls both
  - `DsiHost::stop` and `DsiHost::set_hline`
  - Add `rcc::Instance` trait
