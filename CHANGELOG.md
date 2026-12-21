@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+ - `DsiHost::start_host` and `DsiHost::start_wrapper`, to start the host and the wrapper separately; `start` calls both
+ - `DsiHost::stop` and `DsiHost::set_hline`
  - Add `rcc::Instance` trait
  - Use `cfg_select` macro
 
