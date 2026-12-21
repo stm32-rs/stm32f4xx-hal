@@ -12,6 +12,14 @@ use crate::{
 };
 use fugit::HertzU32 as Hertz;
 
+#[cfg(feature = "framebuffer")]
+use embedded_graphics_core::{
+    draw_target::DrawTarget,
+    geometry::{OriginDimensions, Size},
+    pixelcolor::{IntoStorage, Rgb565},
+    Pixel,
+};
+
 /// Display configuration constants
 pub struct DisplayConfig {
     pub active_width: u16,
@@ -812,6 +820,58 @@ impl<T: 'static + SupportedWord> DisplayController<T> {
 /// let buffer = fb.into_inner();
 /// display_ctrl.config_layer(Layer::L1, buffer, PixelFormat::RGB565);
 /// ```
+#[cfg(feature = "framebuffer")]
+pub struct LtdcFramebuffer<T: 'static + SupportedWord> {
+    buf: &'static mut [T],
+    width: u16,
+    height: u16,
+}
+
+#[cfg(feature = "framebuffer")]
+impl<T: 'static + SupportedWord> LtdcFramebuffer<T> {
+    /// Create a new framebuffer wrapper.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `buf.len() != width * height`.
+    pub fn new(buf: &'static mut [T], width: u16, height: u16) -> Self {
+        assert!(buf.len() == (width as usize) * (height as usize));
+        Self { buf, width, height }
+    }
+
+    /// Consume the framebuffer and return the underlying buffer.
+    pub fn into_inner(self) -> &'static mut [T] {
+        self.buf
+    }
+}
+
+#[cfg(feature = "framebuffer")]
+impl DrawTarget for LtdcFramebuffer<u16> {
+    type Color = Rgb565;
+    type Error = core::convert::Infallible;
+
+    fn draw_iter<I>(&mut self, pixels: I) -> Result<(), Self::Error>
+    where
+        I: IntoIterator<Item = Pixel<Self::Color>>,
+    {
+        let w = self.width as i32;
+        let h = self.height as i32;
+        for Pixel(coord, color) in pixels {
+            let (x, y): (i32, i32) = coord.into();
+            if x >= 0 && x < w && y >= 0 && y < h {
+                self.buf[y as usize * self.width as usize + x as usize] = color.into_storage();
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(feature = "framebuffer")]
+impl<T: 'static + SupportedWord> OriginDimensions for LtdcFramebuffer<T> {
+    fn size(&self) -> Size {
+        Size::new(self.width as u32, self.height as u32)
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]

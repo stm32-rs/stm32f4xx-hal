@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
 
+ - `LtdcFramebuffer`, an `embedded-graphics` `DrawTarget` over a framebuffer, behind the `framebuffer` feature
  - `Ltdc::new_dsi`, a constructor for a panel driven through a DSI host
  - `Ltdc::layer_buffer_mut`, `set_layer_transparency`, `set_layer_buffer_address` and `set_color_keying`
  - `Ltdc::reload_on_vblank`, `swap_buffers`, `swap_buffers_immediate`, `is_reload_pending` and `wait_for_reload`, with `SwapError`
