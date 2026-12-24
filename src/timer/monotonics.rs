@@ -148,6 +148,54 @@ macro_rules! __internal_create_stm32_timer_interrupt {
     };
 }
 
+trait TimerWord: TryFrom<u64> {
+    const HALF_PERIOD_VALUE: Self;
+    fn trunc_from_u64(val: u64) -> Self;
+}
+
+impl TimerWord for u8 {
+    const HALF_PERIOD_VALUE: Self = 0x80;
+    fn trunc_from_u64(val: u64) -> Self {
+        val as Self
+    }
+}
+impl TimerWord for u16 {
+    const HALF_PERIOD_VALUE: u16 = 0x8000;
+    fn trunc_from_u64(val: u64) -> Self {
+        val as Self
+    }
+}
+impl TimerWord for u32 {
+    const HALF_PERIOD_VALUE: u32 = 0x8000_0000;
+    fn trunc_from_u64(val: u64) -> Self {
+        val as Self
+    }
+}
+impl TimerWord for u64 {
+    const HALF_PERIOD_VALUE: u64 = 0x8000_0000_0000_0000;
+    fn trunc_from_u64(val: u64) -> Self {
+        val as Self
+    }
+}
+fn half_period_value<T: TimerWord>() -> T {
+    T::HALF_PERIOD_VALUE
+}
+fn compute_compare_value<T: TimerWord>(
+    instant: u64,
+    now: u64,
+) -> T {
+    // Since the timer may or may not overflow based on the requested compare val, we check how many ticks are left.
+    // `wrapping_sub` takes care of the u64 integer overflow special case.
+    let val = if T::try_from(instant.wrapping_sub(now)).is_ok() {
+        instant
+    } else {
+        // In the past or will overflow
+        0
+    };
+
+    T::trunc_from_u64(val)
+}
+
 macro_rules! make_timer {
     ($tim: ident, $timer:ident, $overflow:ident, $tq:ident$(, doc: ($($doc:tt)*))?) => {
         static $overflow: AtomicU64 = AtomicU64::new(0);
@@ -174,13 +222,9 @@ macro_rules! make_timer {
                 self.tim.dier().modify(|_, w| w.uie().set_bit());
 
                 // Configure and enable half-period interrupt
-                self.tim.ccr1().write(|w| {
-                    w.ccr().set(
-                        (<pac::$timer as General>::Width::MAX
-                            - (<pac::$timer as General>::Width::MAX >> 1))
-                            .into(),
-                    )
-                });
+                self.tim.ccr1().write(|w|
+                    w.ccr().set(half_period_value::<<pac::$timer as General>::Width>())
+                );
                 self.tim.dier().modify(|_, w| w.cc1ie().set_bit());
 
                 // Trigger an update event to load the prescaler value to the clock.
@@ -234,17 +278,7 @@ macro_rules! make_timer {
             fn set_compare(instant: Self::Ticks) {
                 let now = Self::now();
 
-                // Since the timer may or may not overflow based on the requested compare val, we check how many ticks are left.
-                // `wrapping_sub` takes care of the u64 integer overflow special case.
-                let val =
-                    if instant.wrapping_sub(now) <= (<pac::$timer as General>::Width::MAX as u64) {
-                        instant as <pac::$timer as General>::Width
-                    } else {
-                        // In the past or will overflow
-                        0
-                    };
-
-                Self::tim().ccr2().write(|r| r.ccr().set(val.into()));
+                Self::tim().ccr2().write(|r| r.ccr().set(compute_compare_value(instant, now)));
             }
 
             fn clear_compare_flag() {
