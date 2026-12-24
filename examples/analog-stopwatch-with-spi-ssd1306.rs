@@ -19,11 +19,9 @@ use crate::hal::{
     timer::{CounterUs, Event, FTimer, Flag, Timer},
 };
 
+use core::cell::{Cell, RefCell};
 use core::fmt::Write;
 use core::ops::DerefMut;
-use core::{
-    cell::{Cell, RefCell},
-};
 use cortex_m::interrupt::{free, CriticalSection, Mutex};
 use heapless::String;
 

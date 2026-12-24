@@ -273,7 +273,7 @@ impl<USART: Instance> Serial<USART> {
         USART::enable(rcc);
         USART::reset(rcc);
 
-        let pclk_freq = USART::Bus::clock(&rcc.clocks).raw();
+        let pclk_freq = USART::Bus::clock(&rcc.clocks).to_raw();
         let baud = config.baudrate.0;
 
         if !USART::RB::IRDA && config.irda != IrdaMode::None {

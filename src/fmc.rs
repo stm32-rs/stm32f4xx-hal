@@ -80,7 +80,7 @@ unsafe impl FmcPeripheral for FMC {
 
     fn source_clock_hz(&self) -> u32 {
         // FMC block is clocked by HCLK
-        self.hclk.raw()
+        self.hclk.to_raw()
     }
 }
 

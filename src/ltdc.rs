@@ -238,7 +238,7 @@ impl<T: 'static + SupportedWord> DisplayController<T> {
 
         // Get base clock and PLLM divisor
         let base_clk = if let Some(hse) = &hse {
-            hse.raw()
+            hse.to_raw()
         } else {
             // If no HSE is provided, we use the HSI clock at 16 MHz
             16_000_000

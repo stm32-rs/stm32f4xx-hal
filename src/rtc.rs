@@ -527,10 +527,10 @@ impl Rtc {
             while regs.isr().read().wutwf().bit_is_clear() {}
 
             use crate::pac::rtc::cr::WUCKSEL;
-            if interval < fugit::MicrosDurationU64::secs(32) {
+            if interval < fugit::MicrosDurationU64::from_secs(32) {
                 // Use RTCCLK as the wakeup timer clock source
                 let frequency: fugit::Hertz<u64> = (clock_source.frequency() / 2).into();
-                let freq_duration: fugit::MicrosDurationU64 = frequency.into_duration();
+                let freq_duration: fugit::MicrosDurationU64 = frequency.to_duration();
                 let ticks_per_interval = interval / freq_duration;
 
                 let mut prescaler = 0;
@@ -552,7 +552,7 @@ impl Rtc {
                 regs.wutr().write(|w| w.wut().set(interval));
             } else {
                 // Use ck_spre (1Hz) as the wakeup timer clock source
-                let interval = interval.to_secs();
+                let interval = interval.as_secs();
                 if interval > 1 << 16 {
                     regs.cr()
                         .modify(|_, w| w.wucksel().variant(WUCKSEL::ClockSpareWithOffset));

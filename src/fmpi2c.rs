@@ -153,10 +153,10 @@ fn calculate_timing(
     an_filter: bool,
     dnf: u8,
 ) -> I2cTiming {
-    let i2c_freq = i2c_freq.raw();
+    let i2c_freq = i2c_freq.to_raw();
     // frequency limit check
     assert!(scl_freq <= spec.freq_max);
-    let scl_freq = scl_freq.raw();
+    let scl_freq = scl_freq.to_raw();
     // T_sync or delay introduced in SCL
     // generally it is 2-3 clock cycles
     // t_sync + dnf delay
@@ -308,7 +308,7 @@ impl<I2C: Instance> I2c<I2C> {
                     Mode::Standard { frequency } => {
                         let presc = 3;
                         let scll =
-                            crate::max_u32((((FREQ >> presc) >> 1) / frequency.raw()) - 1, 255)
+                            crate::max_u32((((FREQ >> presc) >> 1) / frequency.to_raw()) - 1, 255)
                                 as u8;
                         I2cTiming {
                             presc,
@@ -321,7 +321,7 @@ impl<I2C: Instance> I2c<I2C> {
                     Mode::Fast { frequency } => {
                         let presc = 1;
                         let scll =
-                            crate::max_u32((((FREQ >> presc) >> 1) / frequency.raw()) - 1, 255)
+                            crate::max_u32((((FREQ >> presc) >> 1) / frequency.to_raw()) - 1, 255)
                                 as u8;
                         I2cTiming {
                             presc,
@@ -334,7 +334,7 @@ impl<I2C: Instance> I2c<I2C> {
                     Mode::FastPlus { frequency } => {
                         let presc = 0;
                         let scll =
-                            crate::max_u32((((FREQ >> presc) >> 1) / frequency.raw()) - 4, 255)
+                            crate::max_u32((((FREQ >> presc) >> 1) / frequency.to_raw()) - 4, 255)
                                 as u8;
                         I2cTiming {
                             presc,

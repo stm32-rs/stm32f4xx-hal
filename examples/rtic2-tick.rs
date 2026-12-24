@@ -1,6 +1,5 @@
 #![no_main]
 #![no_std]
-#![feature(type_alias_impl_trait)]
 
 //Add this to Cargo.toml if you want to use SysTick as monotonic timer
 //[dependencies.rtic-monotonics]
@@ -9,7 +8,7 @@
 
 use defmt_rtt as _;
 use panic_probe as _;
-use rtic_time::Monotonic;
+use rtic_time::Timebase;
 use stm32f4xx_hal::{
     gpio::{Output, PC13},
     pac,

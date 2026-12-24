@@ -89,7 +89,7 @@ macro_rules! hal {
                 Sets the TIMer's prescaler such that the TIMer that it ticks at about the best-guess
                  frequency.
                 */
-                let ticks = self.clk.raw() / best_guess.raw();
+                let ticks = self.clk.to_raw() / best_guess.to_raw();
                 let psc = u16::try_from((ticks - 1) / (1 << 16)).unwrap();
                 self.tim.set_prescaler(psc);
 

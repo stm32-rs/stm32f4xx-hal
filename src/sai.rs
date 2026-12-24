@@ -337,10 +337,10 @@ where
     }
 
     fn set_clock_gen(&self, sample_freq: Hertz, clocks: &rcc::Clocks) {
-        let mclk = sample_freq.raw() * 256;
+        let mclk = sample_freq.to_raw() * 256;
         let sai_clock = Self::get_clk_frequency(clocks)
             .expect("no SAI clock available")
-            .raw();
+            .to_raw();
         if (sai_clock + (mclk >> 1)) / mclk == 1 {
             self.cr1().modify(|_, w| unsafe { w.mckdiv().bits(0) });
         } else {

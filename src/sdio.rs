@@ -214,7 +214,7 @@ impl<P: SdioPeripheral> Sdio<P> {
         });
 
         // Wait for 2 ms after changing power settings
-        cortex_m::asm::delay(2 * (self.clock.raw() / 1000));
+        cortex_m::asm::delay(2 * (self.clock.to_raw() / 1000));
     }
 
     /// Get a reference to the initialized card

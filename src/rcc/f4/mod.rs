@@ -143,7 +143,7 @@ impl Config {
     /// Uses HSE (external oscillator) instead of HSI (internal RC oscillator) as the clock source.
     /// Will result in a hang if an external oscillator is not connected or it fails to start.
     pub fn use_hse(mut self, freq: Hertz) -> Self {
-        self.hse = Some(freq.raw());
+        self.hse = Some(freq.to_raw());
         self
     }
 
@@ -162,22 +162,22 @@ impl Config {
     }
 
     pub fn hclk(mut self, freq: Hertz) -> Self {
-        self.hclk = Some(freq.raw());
+        self.hclk = Some(freq.to_raw());
         self
     }
 
     pub fn pclk1(mut self, freq: Hertz) -> Self {
-        self.pclk1 = Some(freq.raw());
+        self.pclk1 = Some(freq.to_raw());
         self
     }
 
     pub fn pclk2(mut self, freq: Hertz) -> Self {
-        self.pclk2 = Some(freq.raw());
+        self.pclk2 = Some(freq.to_raw());
         self
     }
 
     pub fn sysclk(mut self, freq: Hertz) -> Self {
-        self.sysclk = Some(freq.raw());
+        self.sysclk = Some(freq.to_raw());
         self
     }
 
@@ -191,7 +191,7 @@ impl Config {
     /// If this frequency matches the requested SAI or I2S frequencies, the external I2S clock is
     /// used to generate the clocks.
     pub fn i2s_ckin(mut self, freq: Hertz) -> Self {
-        self.i2s_ckin = Some(freq.raw());
+        self.i2s_ckin = Some(freq.to_raw());
         self
     }
 }
@@ -201,20 +201,20 @@ impl Config {
         feature = "rcc_i2s_apb" => {
             /// Selects an I2S clock frequency for the first set of I2S instancesand enables the I2S clock.
             pub fn i2s_apb1_clk(mut self, freq: Hertz) -> Self {
-                self.i2s_apb1_clk = Some(freq.raw());
+                self.i2s_apb1_clk = Some(freq.to_raw());
                 self
             }
 
             /// Selects an I2S clock frequency for the second set of I2S instances and enables the I2S clock.
             pub fn i2s_apb2_clk(mut self, freq: Hertz) -> Self {
-                self.i2s_apb2_clk = Some(freq.raw());
+                self.i2s_apb2_clk = Some(freq.to_raw());
                 self
             }
         }
         _ => {
             /// Selects an I2S clock frequency and enables the I2S clock.
             pub fn i2s_clk(mut self, freq: Hertz) -> Self {
-                self.i2s_clk = Some(freq.raw());
+                self.i2s_clk = Some(freq.to_raw());
                 self
             }
         }
@@ -225,26 +225,26 @@ impl Config {
         feature = "sai2" => {
             /// Selects a SAI1 clock frequency and enables the SAI1 clock.
             pub fn sai1_clk(mut self, freq: Hertz) -> Self {
-                self.sai1_clk = Some(freq.raw());
+                self.sai1_clk = Some(freq.to_raw());
                 self
             }
 
             /// Selects a SAI2 clock frequency and enables the SAI2 clock.
             pub fn sai2_clk(mut self, freq: Hertz) -> Self {
-                self.sai2_clk = Some(freq.raw());
+                self.sai2_clk = Some(freq.to_raw());
                 self
             }
         }
         _ => {
             /// Selects a SAIA clock frequency and enables the SAIA clock.
             pub fn saia_clk(mut self, freq: Hertz) -> Self {
-                self.sai1_clk = Some(freq.raw());
+                self.sai1_clk = Some(freq.to_raw());
                 self
             }
 
             /// Selects a SAIB clock frequency and enables the SAIB clock.
             pub fn saib_clk(mut self, freq: Hertz) -> Self {
-                self.sai2_clk = Some(freq.raw());
+                self.sai2_clk = Some(freq.to_raw());
                 self
             }
         }
@@ -843,7 +843,7 @@ impl Clocks {
     pub fn is_pll48clk_valid(&self) -> bool {
         // USB specification allows +-0.25%
         self.pll48clk
-            .map(|freq| 48_000_000_u32.abs_diff(freq.raw()) <= 120_000)
+            .map(|freq| 48_000_000_u32.abs_diff(freq.to_raw()) <= 120_000)
             .unwrap_or_default()
     }
 

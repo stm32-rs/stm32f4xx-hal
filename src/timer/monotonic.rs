@@ -6,16 +6,16 @@ use core::ops::{Deref, DerefMut};
 pub use fugit::{self, ExtU32};
 use systick_monotonic::Systick;
 
-pub struct MonoTimer<TIM, const FREQ: u32>(FTimer<TIM, FREQ>);
+pub struct MonoTimer<TIM, const FREQ: u64>(FTimer<TIM, FREQ>);
 
-impl<TIM, const FREQ: u32> Deref for MonoTimer<TIM, FREQ> {
+impl<TIM, const FREQ: u64> Deref for MonoTimer<TIM, FREQ> {
     type Target = FTimer<TIM, FREQ>;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
 }
 
-impl<TIM, const FREQ: u32> DerefMut for MonoTimer<TIM, FREQ> {
+impl<TIM, const FREQ: u64> DerefMut for MonoTimer<TIM, FREQ> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
     }
@@ -25,7 +25,7 @@ impl<TIM, const FREQ: u32> DerefMut for MonoTimer<TIM, FREQ> {
 pub type MonoTimerUs<TIM> = MonoTimer<TIM, 1_000_000>;
 pub type MonoTimer64Us<TIM> = MonoTimer64<TIM, 1_000_000>;
 
-impl<TIM: Instance, const FREQ: u32> MonoTimer<TIM, FREQ> {
+impl<TIM: Instance, const FREQ: u64> MonoTimer<TIM, FREQ> {
     /// Releases the TIM peripheral
     pub fn release(mut self) -> FTimer<TIM, FREQ> {
         // stop counter
@@ -35,7 +35,7 @@ impl<TIM: Instance, const FREQ: u32> MonoTimer<TIM, FREQ> {
 }
 
 pub trait MonoTimerExt: Sized {
-    fn monotonic<const FREQ: u32>(self, rcc: &mut Rcc) -> MonoTimer<Self, FREQ>;
+    fn monotonic<const FREQ: u64>(self, rcc: &mut Rcc) -> MonoTimer<Self, FREQ>;
     fn monotonic_us(self, rcc: &mut Rcc) -> MonoTimer<Self, 1_000_000> {
         self.monotonic::<1_000_000>(rcc)
     }
@@ -45,13 +45,13 @@ impl<TIM> MonoTimerExt for TIM
 where
     Self: Instance + General<Width = u32> + WithPwm,
 {
-    fn monotonic<const FREQ: u32>(self, rcc: &mut Rcc) -> MonoTimer<Self, FREQ> {
+    fn monotonic<const FREQ: u64>(self, rcc: &mut Rcc) -> MonoTimer<Self, FREQ> {
         FTimer::new(self, rcc).monotonic()
     }
 }
 
 pub trait MonoTimer64Ext: Sized {
-    fn monotonic64<const FREQ: u32>(self, rcc: &mut Rcc) -> MonoTimer64<Self, FREQ>;
+    fn monotonic64<const FREQ: u64>(self, rcc: &mut Rcc) -> MonoTimer64<Self, FREQ>;
     fn monotonic64_us(self, rcc: &mut Rcc) -> MonoTimer64<Self, 1_000_000> {
         self.monotonic64::<1_000_000>(rcc)
     }
@@ -61,25 +61,25 @@ impl<TIM> MonoTimer64Ext for TIM
 where
     Self: Instance + General + WithPwm,
 {
-    fn monotonic64<const FREQ: u32>(self, rcc: &mut Rcc) -> MonoTimer64<Self, FREQ> {
+    fn monotonic64<const FREQ: u64>(self, rcc: &mut Rcc) -> MonoTimer64<Self, FREQ> {
         FTimer::new(self, rcc).monotonic64()
     }
 }
 
 pub trait SysMonoTimerExt: Sized {
-    fn monotonic<const FREQ: u32>(self, rcc: &mut Rcc) -> Systick<FREQ>;
+    fn monotonic<const FREQ: u64>(self, rcc: &mut Rcc) -> Systick<FREQ>;
     fn monotonic_us(self, rcc: &mut Rcc) -> Systick<1_000_000> {
         self.monotonic::<1_000_000>(rcc)
     }
 }
 
 impl SysMonoTimerExt for cortex_m::peripheral::SYST {
-    fn monotonic<const FREQ: u32>(self, rcc: &mut Rcc) -> Systick<FREQ> {
-        Systick::new(self, rcc.clocks.hclk().raw())
+    fn monotonic<const FREQ: u64>(self, rcc: &mut Rcc) -> Systick<FREQ> {
+        Systick::new(self, rcc.clocks.hclk().to_raw())
     }
 }
 
-impl<TIM, const FREQ: u32> FTimer<TIM, FREQ>
+impl<TIM, const FREQ: u64> FTimer<TIM, FREQ>
 where
     TIM: Instance + General<Width = u32> + WithPwm,
 {
@@ -93,7 +93,7 @@ where
     }
 }
 
-impl<TIM, const FREQ: u32> FTimer<TIM, FREQ>
+impl<TIM, const FREQ: u64> FTimer<TIM, FREQ>
 where
     TIM: Instance + General + WithPwm,
 {
@@ -110,11 +110,11 @@ where
     }
 }
 
-impl<TIM, const FREQ: u32> rtic_monotonic::Monotonic for MonoTimer<TIM, FREQ>
+impl<TIM, const FREQ: u64> rtic_monotonic::Monotonic for MonoTimer<TIM, FREQ>
 where
     TIM: Instance + General<Width = u32> + WithPwm,
 {
-    type Instant = fugit::TimerInstantU32<FREQ>;
+    type Instant = fugit::MonotonicTimerInstantU32<FREQ>;
     type Duration = fugit::TimerDurationU32<FREQ>;
 
     unsafe fn reset(&mut self) {
@@ -128,7 +128,7 @@ where
     }
 
     fn set_compare(&mut self, instant: Self::Instant) {
-        TIM::set_cc_value(Channel::C1 as u8, instant.duration_since_epoch().ticks());
+        TIM::set_cc_value(Channel::C1 as u8, instant.duration_since_epoch().as_ticks());
     }
 
     fn clear_compare_flag(&mut self) {
@@ -142,32 +142,32 @@ where
 }
 
 /// Extended TIM15/16 (16-bits) to 64 bits
-pub struct MonoTimer64<TIM, const FREQ: u32> {
+pub struct MonoTimer64<TIM, const FREQ: u64> {
     ftimer: FTimer<TIM, FREQ>,
     ovf: u64,
 }
 
-impl<TIM, const FREQ: u32> Deref for MonoTimer64<TIM, FREQ> {
+impl<TIM, const FREQ: u64> Deref for MonoTimer64<TIM, FREQ> {
     type Target = FTimer<TIM, FREQ>;
     fn deref(&self) -> &Self::Target {
         &self.ftimer
     }
 }
 
-impl<TIM, const FREQ: u32> DerefMut for MonoTimer64<TIM, FREQ> {
+impl<TIM, const FREQ: u64> DerefMut for MonoTimer64<TIM, FREQ> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.ftimer
     }
 }
 
-impl<TIM: Instance, const FREQ: u32> MonoTimer64<TIM, FREQ> {
+impl<TIM: Instance, const FREQ: u64> MonoTimer64<TIM, FREQ> {
     fn is_overflow(&self) -> bool {
         self.flags().contains(Flag::Update)
     }
 }
 
 /// Use Compare channel 1 for Monotonic
-impl<TIM, const FREQ: u32> rtic_monotonic::Monotonic for MonoTimer64<TIM, FREQ>
+impl<TIM, const FREQ: u64> rtic_monotonic::Monotonic for MonoTimer64<TIM, FREQ>
 where
     TIM: Instance + General + WithPwm,
     TIM::Width: ArrWidth,
@@ -177,7 +177,7 @@ where
     // Since we are counting overflows we can't let RTIC disable the interrupt.
     const DISABLE_INTERRUPT_ON_EMPTY_QUEUE: bool = false;
 
-    type Instant = fugit::TimerInstantU64<FREQ>;
+    type Instant = fugit::MonotonicTimerInstantU64<FREQ>;
     type Duration = fugit::TimerDurationU64<FREQ>;
 
     fn now(&mut self) -> Self::Instant {
@@ -210,8 +210,8 @@ where
         // how many ticks are left.
         let val: TIM::Width = match instant.checked_duration_since(now) {
             None => TIM::Width::ONE, // In the past, RTIC will handle this
-            Some(x) if x.ticks() < TIM::Width::OVF_VALUE => {
-                TIM::Width::cast_u64(instant.duration_since_epoch().ticks())
+            Some(x) if x.as_ticks() < TIM::Width::OVF_VALUE => {
+                TIM::Width::cast_u64(instant.duration_since_epoch().as_ticks())
             } // Will not overflow
             Some(_x) => self.tim.read_count().wrapping_add(TIM::Width::FOR_WRAP), // Will overflow
         };

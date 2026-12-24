@@ -1,7 +1,7 @@
 use super::{compute_arr_presc, Error, FTimer, Flag, Instance, SysEvent, Timer};
 use core::ops::{Deref, DerefMut};
 use cortex_m::peripheral::SYST;
-use fugit::{HertzU32 as Hertz, TimerDurationU32, TimerInstantU32};
+use fugit::{HertzU32 as Hertz, TimerDurationU32, WrappingTimerInstantU32 as TimerInstantU32};
 
 /// Hardware timers
 pub struct CounterHz<TIM>(pub(super) Timer<TIM>);
@@ -36,7 +36,7 @@ impl<TIM: Instance> CounterHz<TIM> {
         self.tim.reset_counter();
         self.tim.clear_interrupt_flag(Flag::Update.into());
 
-        let (psc, arr) = compute_arr_presc(timeout.raw(), self.clk.raw());
+        let (psc, arr) = compute_arr_presc(timeout.to_raw(), self.clk.to_raw());
         self.tim.set_prescaler(psc);
         self.tim.set_auto_reload(arr)?;
 
@@ -70,16 +70,16 @@ impl<TIM: Instance> CounterHz<TIM> {
 }
 
 /// Periodic non-blocking timer that implements [embedded_hal_02::timer::CountDown]
-pub struct Counter<TIM, const FREQ: u32>(pub(super) FTimer<TIM, FREQ>);
+pub struct Counter<TIM, const FREQ: u64>(pub(super) FTimer<TIM, FREQ>);
 
-impl<T, const FREQ: u32> Deref for Counter<T, FREQ> {
+impl<T, const FREQ: u64> Deref for Counter<T, FREQ> {
     type Target = FTimer<T, FREQ>;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
 }
 
-impl<T, const FREQ: u32> DerefMut for Counter<T, FREQ> {
+impl<T, const FREQ: u64> DerefMut for Counter<T, FREQ> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
     }
@@ -93,7 +93,7 @@ pub type CounterUs<TIM> = Counter<TIM, 1_000_000>;
 /// NOTE: don't use this if your system frequency more than 65 MHz
 pub type CounterMs<TIM> = Counter<TIM, 1_000>;
 
-impl<TIM: Instance, const FREQ: u32> Counter<TIM, FREQ> {
+impl<TIM: Instance, const FREQ: u64> Counter<TIM, FREQ> {
     /// Releases the TIM peripheral
     pub fn release(mut self) -> FTimer<TIM, FREQ> {
         // stop counter
@@ -112,7 +112,7 @@ impl<TIM: Instance, const FREQ: u32> Counter<TIM, FREQ> {
         self.tim.reset_counter();
         self.tim.clear_interrupt_flag(Flag::Update.into());
 
-        self.tim.set_auto_reload(timeout.ticks() - 1)?;
+        self.tim.set_auto_reload(timeout.as_ticks() - 1)?;
 
         // Trigger update event to load the registers
         self.tim.trigger_update();
@@ -143,7 +143,7 @@ impl<TIM: Instance, const FREQ: u32> Counter<TIM, FREQ> {
     }
 }
 
-impl<TIM: Instance, const FREQ: u32> fugit_timer::Timer<FREQ> for Counter<TIM, FREQ> {
+impl<TIM: Instance, const FREQ: u64> fugit_timer::Timer<FREQ> for Counter<TIM, FREQ> {
     type Error = Error;
 
     fn now(&mut self) -> TimerInstantU32<FREQ> {
@@ -154,8 +154,9 @@ impl<TIM: Instance, const FREQ: u32> fugit_timer::Timer<FREQ> for Counter<TIM, F
         self.start(duration)
     }
 
-    fn cancel(&mut self) -> Result<(), Self::Error> {
-        self.cancel()
+    fn cancel(&mut self) -> Result<fugit_timer::CancelOk, Self::Error> {
+        self.cancel()?;
+        Ok(fugit_timer::CancelOk::Done)
     }
 
     fn wait(&mut self) -> nb::Result<(), Self::Error> {
@@ -170,7 +171,7 @@ impl Timer<SYST> {
     }
 
     /// Creates [SysCounter] with custom precision (core frequency recommended is known)
-    pub fn counter<const FREQ: u32>(self) -> SysCounter<FREQ> {
+    pub fn counter<const FREQ: u64>(self) -> SysCounter<FREQ> {
         SysCounter(self)
     }
 
@@ -198,7 +199,7 @@ impl DerefMut for SysCounterHz {
 
 impl SysCounterHz {
     pub fn start(&mut self, timeout: Hertz) -> Result<(), Error> {
-        let rvr = self.clk.raw() / timeout.raw() - 1;
+        let rvr = self.clk.to_raw() / timeout.to_raw() - 1;
 
         if rvr >= (1 << 24) {
             return Err(Error::WrongAutoReload);
@@ -232,22 +233,22 @@ impl SysCounterHz {
 pub type SysCounterUs = SysCounter<1_000_000>;
 
 /// SysTick timer with precision of 1 μs (1 MHz sampling)
-pub struct SysCounter<const FREQ: u32>(Timer<SYST>);
+pub struct SysCounter<const FREQ: u64>(Timer<SYST>);
 
-impl<const FREQ: u32> Deref for SysCounter<FREQ> {
+impl<const FREQ: u64> Deref for SysCounter<FREQ> {
     type Target = Timer<SYST>;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
 }
 
-impl<const FREQ: u32> DerefMut for SysCounter<FREQ> {
+impl<const FREQ: u64> DerefMut for SysCounter<FREQ> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.0
     }
 }
 
-impl<const FREQ: u32> SysCounter<FREQ> {
+impl<const FREQ: u64> SysCounter<FREQ> {
     /// Starts listening for an `event`
     pub fn listen(&mut self, event: SysEvent) {
         match event {
@@ -264,12 +265,12 @@ impl<const FREQ: u32> SysCounter<FREQ> {
 
     pub fn now(&self) -> TimerInstantU32<FREQ> {
         TimerInstantU32::from_ticks(
-            (SYST::get_reload() - SYST::get_current()) / (self.clk.raw() / FREQ),
+            (SYST::get_reload() - SYST::get_current()) / (self.clk.to_raw() / (FREQ as u32)),
         )
     }
 
     pub fn start(&mut self, timeout: TimerDurationU32<FREQ>) -> Result<(), Error> {
-        let rvr = timeout.ticks() * (self.clk.raw() / FREQ) - 1;
+        let rvr = timeout.as_ticks() * (self.clk.to_raw() / (FREQ as u32)) - 1;
 
         if rvr >= (1 << 24) {
             return Err(Error::WrongAutoReload);
@@ -300,7 +301,7 @@ impl<const FREQ: u32> SysCounter<FREQ> {
     }
 }
 
-impl<const FREQ: u32> fugit_timer::Timer<FREQ> for SysCounter<FREQ> {
+impl<const FREQ: u64> fugit_timer::Timer<FREQ> for SysCounter<FREQ> {
     type Error = Error;
 
     fn now(&mut self) -> TimerInstantU32<FREQ> {
@@ -315,7 +316,8 @@ impl<const FREQ: u32> fugit_timer::Timer<FREQ> for SysCounter<FREQ> {
         self.wait()
     }
 
-    fn cancel(&mut self) -> Result<(), Self::Error> {
-        self.cancel()
+    fn cancel(&mut self) -> Result<fugit_timer::CancelOk, Self::Error> {
+        self.cancel()?;
+        Ok(fugit_timer::CancelOk::Done)
     }
 }

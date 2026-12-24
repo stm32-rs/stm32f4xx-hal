@@ -44,8 +44,11 @@ impl IndependentWatchdog {
 
     /// Sets the watchdog timer timout period. Max: 32768 ms
     fn setup(&self, timeout_ms: MilliSeconds) {
-        assert!(timeout_ms.ticks() < (1 << 15), "Watchdog timeout to high");
-        let pr = match timeout_ms.ticks() {
+        assert!(
+            timeout_ms.as_ticks() < (1 << 15),
+            "Watchdog timeout to high"
+        );
+        let pr = match timeout_ms.as_ticks() {
             0 => 0b000, // <= (MAX_PR + 1) * 4 / LSI_KHZ => 0b000,
             t if t <= (MAX_PR + 1) * 8 / LSI_KHZ => 0b001,
             t if t <= (MAX_PR + 1) * 16 / LSI_KHZ => 0b010,
@@ -57,7 +60,7 @@ impl IndependentWatchdog {
 
         let max_period = Self::timeout_period(pr, MAX_RL);
         let max_rl = u32::from(MAX_RL);
-        let rl = (timeout_ms.ticks() * max_rl / max_period).min(max_rl) as u16;
+        let rl = (timeout_ms.as_ticks() * max_rl / max_period).min(max_rl) as u16;
 
         self.access_registers(|iwdg| {
             iwdg.pr().modify(|_, w| unsafe { w.pr().bits(pr) });

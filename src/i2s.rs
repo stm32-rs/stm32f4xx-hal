@@ -238,7 +238,7 @@ macro_rules! i2s {
             type WsPin = gpio::alt::$i2s::Ws;
             const REGISTERS: *const () = <$SPI>::ptr() as *const _;
             fn i2s_freq(&self) -> u32 {
-                self.input_clock.raw()
+                self.input_clock.to_raw()
             }
             fn ws_pin(&self) -> &Self::WsPin {
                 self.ws_pin()
@@ -385,7 +385,7 @@ macro_rules! dual_i2s {
             const MAIN_REGISTERS: *const () = <$SPI>::ptr() as *const _;
             const EXT_REGISTERS: *const () = <$I2SEXT>::ptr() as *const _;
             fn i2s_freq(&self) -> u32 {
-                self.input_clock.raw()
+                self.input_clock.to_raw()
             }
             fn ws_pin(&self) -> &Self::WsPin {
                 self.ws_pin()

@@ -167,7 +167,7 @@ impl DsiHost {
         dsi.cr().modify(|_, w| w.en().set_bit());
 
         //RCC_D1CCIPR: DSI clock from PHY is selected as DSI byte lane clock (default after reset)
-        let cycles_1ms = rcc.clocks.sysclk().raw() / 1_000;
+        let cycles_1ms = rcc.clocks.sysclk().to_raw() / 1_000;
 
         // Enable regulator
         dsi.wrpcr().modify(|_, w| w.regen().set_bit());
@@ -237,7 +237,7 @@ impl DsiHost {
             0b11 => 8,
             _ => unreachable!(),
         };
-        let f_phy_hz = ((pll_config.ndiv as u32) * dsi_config.hse_freq.raw())
+        let f_phy_hz = ((pll_config.ndiv as u32) * dsi_config.hse_freq.to_raw())
             / u32::from(pll_config.idf)
             / odf;
         let f_pix_khz = f_phy_hz / 1_000 / 8;
